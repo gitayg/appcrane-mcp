@@ -30,6 +30,7 @@ import {
   ListToolsRequestSchema,
   CallToolRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
+import { UPLOAD_FILE_TOOL, UPLOAD_FILE_TOOL_NAME, uploadFile } from './uploadFile.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -57,6 +58,14 @@ function loadBundledCatalog(): Tool[] {
   const arr = JSON.parse(raw);
   if (!Array.isArray(arr)) throw new Error('catalog.json is not an array');
   return arr as Tool[];
+}
+
+// Tools this connector runs itself. appcrane_upload_file needs
+// appcrane_stage_upload_url on the instance, so a live list without it (an
+// older instance, or a key that may not stage files) does not offer it.
+function withLocalTools(tools: Tool[]): Tool[] {
+  if (!tools.some((t) => t.name === 'appcrane_stage_upload_url')) return tools;
+  return [...tools.filter((t) => t.name !== UPLOAD_FILE_TOOL_NAME), UPLOAD_FILE_TOOL];
 }
 
 interface Config {
@@ -119,7 +128,7 @@ async function main(): Promise<void> {
         const client = await connectBackend(cfg);
         try {
           const result = await client.listTools();
-          return { tools: result.tools };
+          return { tools: withLocalTools(result.tools as Tool[]) };
         } finally {
           await client.close().catch(() => {});
         }
@@ -130,13 +139,13 @@ async function main(): Promise<void> {
         process.stderr.write(
           `[appcrane-mcp] live tools/list failed (${msg}); serving bundled catalog\n`
         );
-        return { tools: loadBundledCatalog() };
+        return { tools: withLocalTools(loadBundledCatalog()) };
       }
     }
 
     // Offline path (no config): serve the bundled static catalog. This is the
     // path a registry sandbox hits during introspection.
-    return { tools: loadBundledCatalog() };
+    return { tools: withLocalTools(loadBundledCatalog()) };
   });
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
@@ -150,6 +159,9 @@ async function main(): Promise<void> {
 
     const client = await connectBackend(cfg);
     try {
+      if (request.params.name === UPLOAD_FILE_TOOL_NAME) {
+        return await uploadFile(client, cfg.url, request.params.arguments ?? {});
+      }
       const result = await client.callTool({
         name: request.params.name,
         arguments: request.params.arguments ?? {},

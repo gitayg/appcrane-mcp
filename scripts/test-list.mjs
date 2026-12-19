@@ -35,9 +35,9 @@ await client.close();
 const bundled = JSON.parse(
   readFileSync(join(__dirname, '..', 'catalog.json'), 'utf8')
 );
-if (tools.length !== bundled.length) {
+if (tools.length !== bundled.length + 1 || !tools.some((t) => t.name === "appcrane_upload_file")) {
   console.error(
-    `FAIL: served ${tools.length} tools but catalog.json holds ${bundled.length}`
+    `FAIL: served ${tools.length} tools but catalog.json holds ${bundled.length} (+1 local appcrane_upload_file)`
   );
   process.exit(1);
 }

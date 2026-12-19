@@ -1,7 +1,7 @@
 {
   "name": "appcrane-mcp",
   "mcpName": "io.github.gitayg/appcrane",
-  "version": "1.8.8",
+  "version": "1.9.0",
   "description": "Standalone MCP connector for AppCrane — the self-hosted deployment platform for AI-built apps. Serves the appcrane_* tool catalog for offline introspection and proxies real tool calls to your AppCrane instance.",
   "type": "module",
   "license": "MIT",
@@ -36,7 +36,8 @@
     "gen:catalog": "node scripts/gen-catalog.mjs",
     "check:catalog": "node scripts/gen-catalog.mjs --check",
     "prepublishOnly": "npm run check:catalog && npm run build",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test": "node scripts/test-list.mjs && node --test scripts/test-upload.mjs"
   },
   "engines": {
     "node": ">=20"

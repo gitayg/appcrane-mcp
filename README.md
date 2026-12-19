@@ -30,7 +30,7 @@ There is no hosted service and no AppCrane account. The flow is entirely your ow
 npx appcrane-mcp
 ```
 
-With no environment variables it still starts and answers `tools/list` from the bundled catalog (78 tools). To actually invoke tools against your instance, set:
+With no environment variables it still starts and answers `tools/list` from the bundled catalog (78 tools) plus `appcrane_upload_file`, which the connector runs itself (79 in all). To actually invoke tools against your instance, set:
 
 | Env var | Required | Description |
 | --- | --- | --- |
@@ -73,6 +73,18 @@ claude mcp add appcrane \
   - If `APPCRANE_URL` + `APPCRANE_KEY` are set → connects to `${APPCRANE_URL}/api/mcp` (StreamableHTTP, header `X-API-Key`, plus `X-Github-Token` when the GitHub token is set), fetches the **live, auth-filtered** tool list, and returns it. If the instance is unreachable it falls back to the bundled catalog.
   - If not configured → returns the **bundled static catalog** (`catalog.json`). This path needs no env vars, which is what a registry's introspection sandbox hits.
 - **`tools/call`** → requires `APPCRANE_URL` + `APPCRANE_KEY`; forwards the call to the backend and returns its result. Without configuration it returns a clear "not configured" error.
+
+## Uploading a local file: `appcrane_upload_file`
+
+`appcrane_upload_file { slug, path, filename? }` is the one tool this connector runs itself rather than forwarding. It stages a file from your machine on AppCrane without the bytes passing through the model's context:
+
+1. It hashes the file and calls `appcrane_stage_upload_url` on your instance (AppCrane v2.179.0 or later) for a one-shot upload token, bound to that app, size and SHA-256 and valid for 10 minutes.
+2. It PUTs the file to `${APPCRANE_URL}/api/stage/upload` with the token in the `Authorization` header. The destination is always the `APPCRANE_URL` you configured, never a URL from the instance's reply, and the token is not returned to the model.
+3. It returns `staged_token`: pass it as `token` to `appcrane_deploy_artifact` or `appcrane_push_staged_file`, or as `staged_token` to `appcrane_push_to_managed_app`.
+
+It refuses, before reading anything: dotfiles and anything inside a dot folder (`.env`, `.git`, `~/.ssh`, `~/.aws` ...), key and credential files (`*.pem`, `*.key`, `id_rsa`, `credentials` ...), `/etc` and other system folders, and the macOS keychain folder. The path as given and the file it resolves to are both checked, so a symlink cannot get around these rules. The tool is listed only when the instance offers `appcrane_stage_upload_url` to your key.
+
+To deploy without sharing source code, pack your build output (`.zip`, `.tar.gz` or `.tgz`), upload it with this tool and pass the `staged_token` to `appcrane_deploy_artifact`.
 
 ## Docker
 
