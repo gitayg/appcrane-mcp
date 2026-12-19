@@ -5,7 +5,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdtempSync, writeFileSync, mkdirSync, symlinkSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, symlinkSync, linkSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +27,7 @@ before(async () => {
   writeFileSync(join(dir, 'id_ed25519'), 'x');
   writeFileSync(join(dir, 'empty.zip'), '');
   symlinkSync(join(dir, '.env'), join(dir, 'innocent.tgz'));
+  linkSync(join(dir, '.env'), join(dir, 'hardlinked.tgz'));
   server = createServer((req, res) => {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
@@ -76,6 +77,7 @@ for (const [label, name, why] of [
   ['a .pem file', 'deploy.pem', /key or credential/],
   ['an ssh private key', 'id_ed25519', /key or credential/],
   ['a symlink to .env', 'innocent.tgz', /resolves to .*\.env/],
+  ['a hard link to .env', 'hardlinked.tgz', /hard links/],
 ]) {
   test(`refuses ${label} before asking AppCrane for a token`, async () => {
     const b = backend();
@@ -87,7 +89,7 @@ for (const [label, name, why] of [
 }
 
 test('refuses ~/.ssh and system folders, missing and empty files', async () => {
-  for (const [p, why] of [['~/.ssh/id_rsa', /dotfile/], ['/etc/hosts', /under \/etc/], [join(dir, 'nope.tgz'), /No such file/], [join(dir, 'empty.zip'), /empty/]]) {
+  for (const [p, why] of [['~/.ssh/id_rsa', /dotfile/], ['/etc/hosts', /under \/etc/], ...(process.platform === 'darwin' ? [['/ETC/hosts', /under \/(private\/)?etc/i], ['~/library/KEYCHAINS/login.keychain-db', /keychain/]] : []), [join(dir, 'nope.tgz'), /No such file/], [join(dir, 'empty.zip'), /empty/]]) {
     const b = backend();
     const r = await uploadFile(b, base, { slug: 'app1', path: p });
     assert.equal(r.isError, true, p);

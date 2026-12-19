@@ -57,16 +57,21 @@ function expandPath(p: string): string {
   return isAbsolute(p) ? resolve(p) : resolve(process.cwd(), p);
 }
 
+// macOS and Windows file systems ignore case, so /ETC/hosts and
+// ~/library/keychains name the same files as their usual spelling.
+const fold = (p: string) => (process.platform === 'linux' ? p : p.toLowerCase());
+const under = (p: string, root: string) => fold(p) === fold(root) || fold(p).startsWith(fold(root) + sep);
+
 function refusalFor(p: string): string | null {
   const parts = p.split(sep).filter(Boolean);
   const hidden = parts.find((s) => s.startsWith('.'));
   if (hidden) return `"${hidden}" is a dotfile or dot folder`;
   const name = parts[parts.length - 1] ?? '';
   if (SECRET_NAME_PATTERNS.some((re) => re.test(name))) return `"${name}" looks like a key or credential file`;
-  const root = SYSTEM_ROOTS.find((r) => p === r || p.startsWith(r + sep));
+  const root = SYSTEM_ROOTS.find((r) => under(p, r));
   if (root) return `it is under ${root}`;
   const keychains = resolve(homedir(), 'Library', 'Keychains');
-  if (p === keychains || p.startsWith(keychains + sep)) return 'it is in the keychain folder';
+  if (under(p, keychains)) return 'it is in the keychain folder';
   return null;
 }
 
@@ -79,7 +84,7 @@ export function checkUploadPath(input: string): { realPath: string; size: number
   if (why) throw new Error(`Refused to upload ${input}: ${why}.`);
   let realPath: string;
   try {
-    realPath = realpathSync(given);
+    realPath = realpathSync.native(given);
   } catch {
     throw new Error(`No such file: ${input}`);
   }
@@ -88,6 +93,8 @@ export function checkUploadPath(input: string): { realPath: string; size: number
   const st = statSync(realPath);
   if (!st.isFile()) throw new Error(`${input} is not a regular file.`);
   if (st.size < 1) throw new Error(`${input} is empty.`);
+  // A hard link gives a secret a second, innocent name that no path check sees.
+  if (st.nlink > 1) throw new Error(`Refused to upload ${input}: it has ${st.nlink} hard links; upload a copy instead.`);
   return { realPath, size: st.size };
 }
 

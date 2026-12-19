@@ -82,7 +82,7 @@ claude mcp add appcrane \
 2. It PUTs the file to `${APPCRANE_URL}/api/stage/upload` with the token in the `Authorization` header. The destination is always the `APPCRANE_URL` you configured, never a URL from the instance's reply, and the token is not returned to the model.
 3. It returns `staged_token`: pass it as `token` to `appcrane_deploy_artifact` or `appcrane_push_staged_file`, or as `staged_token` to `appcrane_push_to_managed_app`.
 
-It refuses, before reading anything: dotfiles and anything inside a dot folder (`.env`, `.git`, `~/.ssh`, `~/.aws` ...), key and credential files (`*.pem`, `*.key`, `id_rsa`, `credentials` ...), `/etc` and other system folders, and the macOS keychain folder. The path as given and the file it resolves to are both checked, so a symlink cannot get around these rules. The tool is listed only when the instance offers `appcrane_stage_upload_url` to your key.
+It refuses, before reading anything: dotfiles and anything inside a dot folder (`.env`, `.git`, `~/.ssh`, `~/.aws` ...), key and credential files (`*.pem`, `*.key`, `id_rsa`, `credentials` ...), `/etc` and other system folders, and the macOS keychain folder. The path as given and the file it resolves to are both checked, without regard to case on macOS and Windows, so a symlink or a different spelling cannot get around these rules; a file with more than one hard link is refused too. The tool is listed only when the instance offers `appcrane_stage_upload_url` to your key.
 
 To deploy without sharing source code, pack your build output (`.zip`, `.tar.gz` or `.tgz`), upload it with this tool and pass the `staged_token` to `appcrane_deploy_artifact`.
 
