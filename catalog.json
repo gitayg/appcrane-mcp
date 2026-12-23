@@ -10,7 +10,7 @@
   },
   {
     "name": "appcrane_get_app",
-    "description": "Get detailed info for a single app: URLs, current versions per environment, recent deployments, and health state. Use this when the user asks \"what's the status of <app>\", \"is <app> deployed\", or after a deploy to confirm what landed. Returns 404-equivalent error if the slug doesn't exist or the caller has no access. config.auth_mode tells you whether the app gets identity at all: `authenticated` means routes go through forward_auth and arrive at the container with X-AppCrane-* headers; `headless` means forward_auth is skipped for the whole app and those headers NEVER arrive. Check it first when debugging \"my app sees no identity headers\", but note it is per-APP, not per-request: an `authenticated` app can still have auth_bypass_paths prefixes that skip forward_auth, and a custom domain is never gated either. The request itself is authoritative — the app can read X-AppCrane-Auth-Mode (authenticated / headless / bypass), which AppCrane stamps on every route it proxies.",
+    "description": "Get detailed info for a single app: URLs, current versions per environment, recent deployments, and, for the app owner and platform admins only, health state and config. Use this when the user asks \"what's the status of <app>\", \"is <app> deployed\", or after a deploy to confirm what landed. Returns 404-equivalent error if the slug doesn't exist or the caller has no access. config.auth_mode tells you whether the app gets identity at all: `authenticated` means routes go through forward_auth and arrive at the container with X-AppCrane-* headers; `headless` means forward_auth is skipped for the whole app and those headers NEVER arrive. Check it first when debugging \"my app sees no identity headers\", but note it is per-APP, not per-request: an `authenticated` app can still have auth_bypass_paths prefixes that skip forward_auth, and a custom domain is never gated either. The request itself is authoritative — the app can read X-AppCrane-Auth-Mode (authenticated / headless / bypass), which AppCrane stamps on every route it proxies.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -75,7 +75,7 @@
   },
   {
     "name": "appcrane_get_health",
-    "description": "Fetch the deployed app's health endpoint server-side, bypassing AppCrane's auth proxy. Use this to validate that a deploy actually landed the expected version, or to check if the app is responding. AppCrane hits the app's configured health endpoint (default /api/health) on the internal port directly — no Caddy, no SSO redirect — and returns the response status + body. Also returns last_incident ({summary, created_at, trigger} of the newest restart, e.g. \"memory 99% of 512 MB\") and unstable (true while the env is in a restart loop and AppCrane backs off restarting it). Defaults to sandbox; pass stage=\"production\" only when the user asks about prod.",
+    "description": "Fetch the deployed app's health endpoint server-side, bypassing AppCrane's auth proxy. Use this to validate that a deploy actually landed the expected version, or to check if the app is responding. AppCrane hits the app's configured health endpoint (default /api/health) on the internal port directly — no Caddy, no SSO redirect — and returns the response status + body. Also returns last_incident ({summary, created_at, trigger} of the newest restart, e.g. \"memory 99% of 512 MB\") and unstable (true while the env is in a restart loop and AppCrane backs off restarting it). Defaults to sandbox; pass stage=\"production\" only when the user asks about prod. App owner or platform admin only.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -101,7 +101,7 @@
   },
   {
     "name": "appcrane_get_secret",
-    "description": "List an app's secrets (encrypted env vars) with their values MASKED — safe to show in chat. For each key you get: is_set, length, a short preview (last 3 chars, rest masked; fully masked for short values), a keyed `fingerprint` (compare two envs or detect a changed value without seeing it; it cannot be checked against guesses), and updated_at. For a PRODUCTION value you may not reveal (anyone but the app owner or a platform admin), length and fingerprint are left out and the preview is fully masked. This is what you want for \"is X set?\", \"did the key change?\", \"which vars exist?\". Does NOT return plaintext — a secret never lands in the transcript. To read one actual value, use appcrane_reveal_secret with a specific key. A var that is a Secrets Manager reference also has source=\"secrets_manager\" and value set to the reference text (secretsmanager:<NAME>[#field]); the value in AWS is never fetched. Defaults to sandbox; pass env=\"production\" only when the user explicitly says production. App-admin or AppCrane admin only.",
+    "description": "List an app's secrets (encrypted env vars) with their values MASKED — safe to show in chat. For each key you get: is_set, length, a short preview (last 3 chars, rest masked; fully masked for short values), a keyed `fingerprint` (compare two envs or detect a changed value without seeing it; it cannot be checked against guesses), and updated_at. For a PRODUCTION value read with a coder key, length and fingerprint are left out and the preview is fully masked. This is what you want for \"is X set?\", \"did the key change?\", \"which vars exist?\". Does NOT return plaintext — a secret never lands in the transcript. To read one actual value, use appcrane_reveal_secret with a specific key. A var that is a Secrets Manager reference also has source=\"secrets_manager\" and value set to the reference text (secretsmanager:<NAME>[#field]); the value in AWS is never fetched. Defaults to sandbox; pass env=\"production\" only when the user explicitly says production. App owner or platform admin only.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -127,7 +127,7 @@
   },
   {
     "name": "appcrane_reveal_secret",
-    "description": "Reveal the PLAINTEXT of ONE secret by key. Use ONLY when the user explicitly needs the actual value — it will appear in this conversation transcript, so treat the transcript as sensitive afterward (and consider rotating the secret if the transcript may be stored/shared). For checking whether a var is set, comparing values, or seeing what exists, use appcrane_get_secret (masked) instead — do NOT reveal just to inspect config. Single key only — it never dumps the whole env. Every reveal is audit-logged. For a Secrets Manager reference this returns the reference text with source=\"secrets_manager\" and never fetches the value from AWS. Defaults to sandbox; env=\"production\" only when the user explicitly asks. App admins can reveal sandbox values; a PRODUCTION value needs the app owner or a platform admin, and a person's recent confirmation: a call refused with STEP_UP_REQUIRED names a link for the user to open and confirm, then retry within the minutes it states.",
+    "description": "Reveal the PLAINTEXT of ONE secret by key. Use ONLY when the user explicitly needs the actual value — it will appear in this conversation transcript, so treat the transcript as sensitive afterward (and consider rotating the secret if the transcript may be stored/shared). For checking whether a var is set, comparing values, or seeing what exists, use appcrane_get_secret (masked) instead — do NOT reveal just to inspect config. Single key only — it never dumps the whole env. Every reveal is audit-logged. For a Secrets Manager reference this returns the reference text with source=\"secrets_manager\" and never fetches the value from AWS. Defaults to sandbox; env=\"production\" only when the user explicitly asks. App owner or platform admin only, in both environments. A PRODUCTION value also needs a person's recent confirmation: a call refused with STEP_UP_REQUIRED names a link for the user to open and confirm, then retry within the minutes it states.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -223,7 +223,7 @@
   },
   {
     "name": "appcrane_list_app_releases",
-    "description": "The release log of an app: every deployment per environment, newest first, with a derived status (live / replaced / rolled back / failed / auto-reverted / in progress), its label, What's New text, who deployed it (person or agent), commit, how long it was live, and what the app saw while it was live (requests, active users, restarts, and the same per day). Error rate and p95 latency are always null: AppCrane does not record them. Filter by env and label to compare releases, e.g. label \"rules=v3\" against \"rules=v2\". Owner, app admin or platform admin only. For a plain deploy history any member can read, use appcrane_list_releases.",
+    "description": "The release log of an app: every deployment per environment, newest first, with a derived status (live / replaced / rolled back / failed / auto-reverted / in progress), its label, What's New text, who deployed it (person or agent), commit, how long it was live, and what the app saw while it was live (requests, active users, restarts, and the same per day). Error rate and p95 latency are always null: AppCrane does not record them. Filter by env and label to compare releases, e.g. label \"rules=v3\" against \"rules=v2\". App owner or platform admin only. For a plain deploy history any member can read, use appcrane_list_releases.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -302,7 +302,7 @@
   },
   {
     "name": "appcrane_list_requests",
-    "description": "List enhancement requests filed against an app via the AppCrane intake form. Use this when the user asks \"what should I work on?\", \"what's queued for X?\", or wants to pick up tickets. Returns id, message, app_slug, submitter, and bucket. Buckets: triage (unclaimed), in_progress (someone is working on it), shipped (merged + deployed), validated (requester confirmed). Filter by bucket=\"triage\" to find work to pick up.",
+    "description": "List enhancement requests filed against an app via the AppCrane intake form. Use this when the user asks \"what should I work on?\", \"what's queued for X?\", or wants to pick up tickets. Returns id, message, app_slug, submitter, and bucket. Buckets: triage (unclaimed), in_progress (someone is working on it), shipped (merged + deployed), validated (requester confirmed). Filter by bucket=\"triage\" to find work to pick up. App owners and platform admins see every request on their apps; everyone else sees the ones they filed.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -395,7 +395,7 @@
   },
   {
     "name": "appcrane_cat",
-    "description": "Print the contents of a file inside a running app container. Read-only; bound to safe roots (/app and /data only). Refuses files larger than 256KB; truncate by reading the first N bytes via path tricks if you need a tail. env=\"production\" needs the app owner or a platform admin and a person's recent confirmation, like appcrane_reveal_secret: a call refused with STEP_UP_REQUIRED names a link for the user to open and confirm.",
+    "description": "Print the contents of a file inside a running app container. Read-only; bound to safe roots (/app and /data only). Refuses files larger than 256KB; truncate by reading the first N bytes via path tricks if you need a tail. App owner or platform admin only, since these files can hold secrets. env=\"production\" also needs a person's recent confirmation, like appcrane_reveal_secret: a call refused with STEP_UP_REQUIRED names a link for the user to open and confirm.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -582,7 +582,7 @@
   },
   {
     "name": "appcrane_deploy_artifact",
-    "description": "Deploy a release from an uploaded BUNDLE instead of from git. For an app with no GitHub repo, and the fallback when the repo path is unavailable — an expired service-account PAT blocks every managed-repo write, and this route does not touch GitHub at all. Two steps: (1) upload the bundle with `curl -F file=@dist.zip -H \"X-API-Key: <your dhk_mcp_ key>\" https://<host>/api/files/staged` — your MCP key IS allowed on that endpoint; it returns { token, sha256, size_bytes }. (2) Call this tool with that token. Accepts .zip, .tar.gz, .tgz, up to the staged-file limit. The release is identified by a SHA-256 AppCrane computes over the bytes, recorded as commit_hash \"sha256:<digest>\"; the tool re-hashes the staged bytes and refuses if they no longer match what was staged. Returns that digest — compare it against the one you computed locally. Deploys to sandbox unless env=production. DATA LOSS: like appcrane_deploy, this replaces the container. If the app persists paths AppCrane is not mounting, the tool refuses and names them; retry with acknowledge_data_loss=true only after the user has agreed to lose exactly those paths.",
+    "description": "Deploy a release from an uploaded BUNDLE instead of from git. For an app with no GitHub repo, and the fallback when the repo path is unavailable — an expired service-account PAT blocks every managed-repo write, and this route does not touch GitHub at all. Two steps: (1) stage the bundle: with a shell, appcrane_stage_upload_url returns one curl with no API key in it; from a URL, appcrane_stage_from_url. (`curl -F file=@dist.zip -H \"X-API-Key: <your dhk_mcp_ key>\" https://<host>/api/files/staged` works too and returns { token, sha256, size_bytes }.) (2) Call this tool with that token. Accepts .zip, .tar.gz, .tgz, up to the staged-file limit. The release is identified by a SHA-256 AppCrane computes over the bytes, recorded as commit_hash \"sha256:<digest>\"; the tool re-hashes the staged bytes and refuses if they no longer match what was staged. Returns that digest — compare it against the one you computed locally. Deploys to sandbox unless env=production. DATA LOSS: like appcrane_deploy, this replaces the container. If the app persists paths AppCrane is not mounting, the tool refuses and names them; retry with acknowledge_data_loss=true only after the user has agreed to lose exactly those paths.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -625,7 +625,7 @@
   },
   {
     "name": "appcrane_push_staged_file",
-    "description": "Move a previously-staged file into a running container at a path under /app or /data. THE WAY TO GET LARGE BINARIES (DMGs, datasets, bundles) into a container when they're too big to inline through appcrane_cp. Two steps: (1) upload the bytes with a plain multipart POST to `curl -F file=@local.dmg -H \"X-API-Key: <your dhk_mcp_ key>\" https://<host>/api/files/staged` — your MCP key IS allowed on this endpoint (v2.10.6+); it returns { token, sha256, size_bytes }. (2) Call this tool with that token and a dest path. The container must be running. Path is validated (no \"..\", must start with /app or /data). The staged blob is deleted on success. For files too big for one request: POST /api/files/staged/chunked {slug, filename} returns a handle; then PUT the bytes with Content-Type: application/octet-stream to /api/files/staged/<handle>?offset=N (N = bytes sent so far; a 409 says where to resume); then POST /api/files/staged/<handle>/finalize {sha256}. The token it returns works here.",
+    "description": "Move a previously-staged file into a running container at a path under /app or /data. THE WAY TO GET LARGE BINARIES (DMGs, datasets, bundles) into a container when they're too big to inline through appcrane_cp. Two steps: (1) stage the bytes: with a shell, appcrane_stage_upload_url returns one curl with no API key in it (its staged_token is the token here); or a plain multipart POST, `curl -F file=@local.dmg -H \"X-API-Key: <your dhk_mcp_ key>\" https://<host>/api/files/staged` — your MCP key IS allowed on this endpoint (v2.10.6+); it returns { token, sha256, size_bytes }. (2) Call this tool with that token and a dest path. The container must be running. Path is validated (no \"..\", must start with /app or /data). The staged blob is deleted on success. For files too big for one request: POST /api/files/staged/chunked {slug, filename} returns a handle; then PUT the bytes with Content-Type: application/octet-stream to /api/files/staged/<handle>?offset=N (N = bytes sent so far; a 409 says where to resume); then POST /api/files/staged/<handle>/finalize {sha256}. The token it returns works here.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -683,7 +683,7 @@
   },
   {
     "name": "appcrane_get_deploy_log",
-    "description": "Read the deploy/build log for a specific deployment — the output that came out of clone / npm install / docker build / health-validate, BEFORE the container started running. This is what you want when a deploy fails fast (1-2 second failures are almost always pre-build errors that never reach the runtime container, so appcrane_get_logs has nothing to show). Pass a deployment_id from appcrane_deploy / appcrane_get_app.recent_deployments, OR omit it and pass slug+env to get the latest deployment's log.",
+    "description": "Read the deploy/build log for a specific deployment — the output that came out of clone / npm install / docker build / health-validate, BEFORE the container started running. This is what you want when a deploy fails fast (1-2 second failures are almost always pre-build errors that never reach the runtime container, so appcrane_get_logs has nothing to show). App owner or platform admin only. Pass a deployment_id from appcrane_deploy / appcrane_get_app.recent_deployments, OR omit it and pass slug+env to get the latest deployment's log.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -965,7 +965,7 @@
   },
   {
     "name": "appcrane_get_app_context",
-    "description": "Read an app's agent context — the operator notes at DATA_DIR/apps/<slug>/agent-context.md that are injected into every AppCrane coder dispatch for that app. Use this before writing, so an append or a replace is an informed one. Returns an empty string when no context has been written yet. App admin or owner (or platform admin) required, because these notes routinely contain internal detail about how an app is built and operated.",
+    "description": "Read an app's agent context — the operator notes at DATA_DIR/apps/<slug>/agent-context.md that are injected into every AppCrane coder dispatch for that app. Use this before writing, so an append or a replace is an informed one. Returns an empty string when no context has been written yet. App owner or platform admin required, because these notes routinely contain internal detail about how an app is built and operated.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -982,7 +982,7 @@
   },
   {
     "name": "appcrane_append_app_context",
-    "description": "Append a note to an app's agent context, so the AppCrane coder knows what you just learned. This is the tool to reach for by default: it cannot destroy what someone else wrote, which appcrane_set_app_context can. The note is added under a timestamped heading. Write what would be expensive for the next agent to rediscover — a constraint, a gotcha, why something is the way it is — not a transcript of what you did. App admin or owner required.",
+    "description": "Append a note to an app's agent context, so the AppCrane coder knows what you just learned. This is the tool to reach for by default: it cannot destroy what someone else wrote, which appcrane_set_app_context can. The note is added under a timestamped heading. Write what would be expensive for the next agent to rediscover — a constraint, a gotcha, why something is the way it is — not a transcript of what you did. App owner or platform admin required.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1008,7 +1008,7 @@
   },
   {
     "name": "appcrane_set_app_context",
-    "description": "REPLACE an app's entire agent context. Destructive: whatever a human or another agent wrote is gone. Prefer appcrane_append_app_context unless you are deliberately rewriting the whole document — and read it first with appcrane_get_app_context so you know what you are discarding. Pass an empty string to clear it. App admin or owner required.",
+    "description": "REPLACE an app's entire agent context. Destructive: whatever a human or another agent wrote is gone. Prefer appcrane_append_app_context unless you are deliberately rewriting the whole document — and read it first with appcrane_get_app_context so you know what you are discarding. Pass an empty string to clear it. App owner or platform admin required.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1160,7 +1160,7 @@
   },
   {
     "name": "appcrane_list_app_members",
-    "description": "List every user who has access to an app, with their per-app role (owner / admin / user / viewer / none). Use this before granting or revoking to see who is already in. Returns email + name + role for each member. App-admin or owner of the app required (or platform admin).",
+    "description": "List every user who has access to an app, with their per-app role (owner / admin / user / viewer / none). Use this before granting or revoking to see who is already in. Returns email + name + role for each member. App owner or platform admin only.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1176,7 +1176,7 @@
   },
   {
     "name": "appcrane_grant_app_access",
-    "description": "Grant a user access to an app at a specific per-app role. `user` accepts a numeric user id, an email, or a username — first match wins. role defaults to \"user\". Idempotent: existing rows are upgraded/downgraded to the new role. App-admin or owner of the app required (or platform admin); only an owner or platform admin can grant or change the owner role.",
+    "description": "Grant a user access to an app at a specific per-app role. `user` accepts a numeric user id, an email, or a username — first match wins. role defaults to \"user\". Idempotent: existing rows are upgraded/downgraded to the new role. App owner or platform admin only; only an owner or platform admin can grant or change the owner role.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1206,7 +1206,7 @@
   },
   {
     "name": "appcrane_revoke_app_access",
-    "description": "Remove a user's access from an app entirely. Idempotent: returns ok even if the user had no access. App-admin or owner of the app required (or platform admin); only an owner or platform admin can remove an owner. Refuses to remove the only remaining owner.",
+    "description": "Remove a user's access from an app entirely. Idempotent: returns ok even if the user had no access. App owner or platform admin only; only an owner or platform admin can remove an owner. Refuses to remove the only remaining owner.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1227,7 +1227,7 @@
   },
   {
     "name": "appcrane_list_app_roles",
-    "description": "List the roles an app defines FOR ITSELF (approver, auditor, reviewer — whatever that app invented). Any member sees the roles and how many hold each; an owner or admin also gets `members`, the roster of who holds what. These are NOT AppCrane permissions: they grant nothing on the platform and are only handed to the app, in the X-AppCrane-App-Roles request header and in /api/me's app_roles array, for the app's own code to enforce. For AppCrane's own per-app tier — owner/admin/user/viewer, i.e. who may deploy, read env vars, or delete the app — use appcrane_list_app_members instead. Call this before creating a role (to avoid duplicating one) or before setting a user's roles (to see the valid keys). Requires being assigned to the app.",
+    "description": "List the roles an app defines FOR ITSELF (approver, auditor, reviewer — whatever that app invented). App owner or platform admin only; includes `members`, the roster of who holds what. These are NOT AppCrane permissions: they grant nothing on the platform and are only handed to the app, in the X-AppCrane-App-Roles request header and in /api/me's app_roles array, for the app's own code to enforce. For AppCrane's own per-app tier — owner/admin/user/viewer, i.e. who may deploy, read env vars, or delete the app — use appcrane_list_app_members instead. Call this before creating a role (to avoid duplicating one) or before setting a user's roles (to see the valid keys). Requires being assigned to the app.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1302,7 +1302,7 @@
   },
   {
     "name": "appcrane_list_access_requests",
-    "description": "List pending access requests — enhancement_requests rows whose message starts with \"Access request for app …\" (the portal's Request-access button posts these). With slug, scopes to one app; without, returns access requests across every app the caller can administer. App-admin / owner / platform admin required.",
+    "description": "List pending access requests — enhancement_requests rows whose message starts with \"Access request for app …\" (the portal's Request-access button posts these). With slug, scopes to one app; without, returns access requests across every app the caller owns. App owner or platform admin only.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1316,7 +1316,7 @@
   },
   {
     "name": "appcrane_approve_access_request",
-    "description": "Approve a pending access request: grants the requester access to the app at `role` (default \"user\") and marks the enhancement_request as done. Verifies the request is actually an access request before acting. App-admin / owner / platform admin required; only an owner or platform admin can approve at the owner role.",
+    "description": "Approve a pending access request: grants the requester access to the app at `role` (default \"user\") and marks the enhancement_request as done. Verifies the request is actually an access request before acting. App owner or platform admin only.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1342,7 +1342,7 @@
   },
   {
     "name": "appcrane_deny_access_request",
-    "description": "Deny a pending access request: marks the enhancement_request as done WITHOUT granting access. Optionally appends a reason to the original message so the requester (and the audit trail) sees why. App-admin / owner / platform admin required.",
+    "description": "Deny a pending access request: marks the enhancement_request as done WITHOUT granting access. Optionally appends a reason to the original message so the requester (and the audit trail) sees why. App owner or platform admin only.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1362,7 +1362,7 @@
   },
   {
     "name": "appcrane_set_app_icon",
-    "description": "Set the tile icon for an app (shown on the Dashboard, the Launcher cards, the Manage table, and the frame topbar). Accepts a base64-encoded image in PNG / SVG / WEBP / JPEG / GIF. For repo-tracked icons prefer committing public/icon.png to the repo — AppCrane picks it up automatically on each deploy. Use this MCP tool when the icon needs to change without a redeploy, or when the source isn't in the repo. Replaces any existing icon. App-admin or owner required (or platform admin).",
+    "description": "Set the tile icon for an app (shown on the Dashboard, the Launcher cards, the Manage table, and the frame topbar). Accepts a base64-encoded image in PNG / SVG / WEBP / JPEG / GIF. For repo-tracked icons prefer committing public/icon.png to the repo — AppCrane picks it up automatically on each deploy. Use this MCP tool when the icon needs to change without a redeploy, or when the source isn't in the repo. Replaces any existing icon. App owner or platform admin only.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1536,7 +1536,7 @@
   },
   {
     "name": "appcrane_request_capability",
-    "description": "Ask a platform admin to approve a sensitive capability for an app: a managed database, sign-in bypass paths, headless mode, public visibility, a raw TCP/UDP host port, a custom domain without AppCrane sign-in, outbound e-mail, an external secret store connection, the LLM gateway, outbound internet hosts (egress) or a platform API connection (connection:<name>). Owner or app admin of the app. Give a reason and the narrowest scope that works; the admin may narrow it further and set an expiry. One open request per app and capability: asking again returns the open one. This only files the request: a platform admin decides it in the dashboard, and an agent can never approve one. Scope by capability (examples): managed_database {\"engines\":[\"postgres\"]}; auth_bypass_paths {\"paths\":[\"/webhooks\"]}; headless {}; public_visibility {}; tcp_ports {\"ingress_type\":\"tcp\",\"public_port\":null}; outbound_email {\"recipient_domains\":[\"example.test\"]}; external_secret_connections {\"providers\":[\"vault\"]}; custom_domain_unprotected {\"domains\":[\"app.example.test\"]}; llm_gateway {}; egress {\"hosts\":[\"api.example.test\"]}.",
+    "description": "Ask a platform admin to approve a sensitive capability for an app: a managed database, sign-in bypass paths, headless mode, public visibility, a raw TCP/UDP host port, a custom domain without AppCrane sign-in, outbound e-mail, an external secret store connection, the LLM gateway, outbound internet hosts (egress) or a platform API connection (connection:<name>). App owner only. Give a reason and the narrowest scope that works; the admin may narrow it further and set an expiry. One open request per app and capability: asking again returns the open one. This only files the request: a platform admin decides it in the dashboard, and an agent can never approve one. Scope by capability (examples): managed_database {\"engines\":[\"postgres\"]}; auth_bypass_paths {\"paths\":[\"/webhooks\"]}; headless {}; public_visibility {}; tcp_ports {\"ingress_type\":\"tcp\",\"public_port\":null}; outbound_email {\"recipient_domains\":[\"example.test\"]}; external_secret_connections {\"providers\":[\"vault\"]}; custom_domain_unprotected {\"domains\":[\"app.example.test\"]}; llm_gateway {}; egress {\"hosts\":[\"api.example.test\"]}.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1568,7 +1568,7 @@
   },
   {
     "name": "appcrane_list_capability_requests",
-    "description": "See capability approvals. With slug: that app's policy per capability, its active grants (including grandfathered, unreviewed ones) and open requests; any member of the app. Without slug: platform admins get the platform-wide queue (status pending by default; unreviewed, active, flagged, denied or all), others get the open requests of the apps they own or administer.",
+    "description": "See capability approvals. With slug: that app's policy per capability, its active grants (including grandfathered, unreviewed ones) and open requests; app owner or platform admin. Without slug: platform admins get the platform-wide queue (status pending by default; unreviewed, active, flagged, denied or all), others get the open requests of the apps they own.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1619,7 +1619,7 @@
   },
   {
     "name": "appcrane_get_audit",
-    "description": "Read an app's audit trail: who deployed, who changed env vars or secrets, who was granted access, every MCP tool call against it, newest first. Needs the app.audit.view permission on that app (default: the app owner, app admins and platform admins; plain members are refused unless the role matrix grants it). Paginate with before: pass the next_before value from the previous page to get older rows; next_before is null on the last page. limit defaults to 50, max 200. action filters by a substring of the action name, e.g. \"deploy\", \"env\", \"mcp.appcrane_set_secret\". Credential-bearing fields in detail are shown as [redacted]. source \"app\" reads instead the audit events the app itself wrote (POST /api/service/audit/events with its service token): action is then an exact action or a prefix ending in \".\" (e.g. \"invoice.\"), and each event carries actor, targets, context and metadata; actor.verified is false when the actor is only what the app reported.",
+    "description": "Read an app's audit trail: who deployed, who changed env vars or secrets, who was granted access, every MCP tool call against it, newest first. Needs the app.audit.view permission on that app (default: the app owner, app admins and platform admins; plain members are refused unless the role matrix grants it). Paginate with before: pass the next_before value from the previous page to get older rows; next_before is null on the last page. limit defaults to 50, max 200. action filters by a substring of the action name, e.g. \"deploy\", \"env\", \"mcp.appcrane_set_secret\". Credential-bearing fields in detail are shown as [redacted], and secret names are hidden from everyone but the app owner and platform admins. source \"app\" reads instead the audit events the app itself wrote (POST /api/service/audit/events with its service token): action is then an exact action or a prefix ending in \".\" (e.g. \"invoice.\"), and each event carries actor, targets, context and metadata; actor.verified is false when the actor is only what the app reported.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1811,7 +1811,7 @@
   },
   {
     "name": "appcrane_push_to_managed_app",
-    "description": "Push a batch of files to a managed app's AMC_<slug> repo, authenticated server-side via AppCrane's service-account credential. Use this — NOT github_push_files — for managed apps, because github_* tools authenticate with the caller's personal PAT, which has zero access to the service account's repos. Multiple files become a single commit. files: [{ path, content, encoding? }] where encoding defaults to \"utf-8\" (use \"base64\" for binaries like icons). Requires the app to already exist via appcrane_create_managed_app. v2.7.22: response now includes per-file `sha256` (hex) and decoded `bytes` length so you can verify integrity — compute the SHA-256 of the bytes you sent, compare to the server's echo, and fail loudly if they differ. Essential for binary files where inline-string truncation or trailing-byte issues would otherwise produce a silently-broken commit. v2.10.7: for a large CODE file, do NOT inline it — upload the bytes over HTTP and commit by token. (1) `curl -F file=@big.js -H \"X-API-Key: <your dhk_mcp_ key>\" https://<host>/api/files/staged` returns { token, sha256, size_bytes }. (2) Pass that file as { path, staged_token } instead of { path, content }. The server reads the staged bytes and commits them verbatim, so 100+ KB sources push reliably without the model having to emit the content (which is where inline truncation comes from). Per file, provide exactly one of content or staged_token. Staged tokens are owner-scoped and expiring. DELETIONS: pass `deletions: [\"old/path.js\", ...]` to remove files in the SAME commit as the writes. Crane-hosted apps only (a GitHub-backed managed app is refused — GitHub's contents API cannot express a deletion). For a pure deletion send files: []. Every deleted path must already exist on the branch (a typo is refused by name, never a silent no-op), no path may appear in both files and deletions, and a push that would leave the repository with no files at all is refused. The response echoes what was removed as `deleted`.",
+    "description": "Push a batch of files to a managed app's AMC_<slug> repo, authenticated server-side via AppCrane's service-account credential. Use this — NOT github_push_files — for managed apps, because github_* tools authenticate with the caller's personal PAT, which has zero access to the service account's repos. Multiple files become a single commit. files: [{ path, content, encoding? }] where encoding defaults to \"utf-8\" (use \"base64\" for binaries like icons). Requires the app to already exist via appcrane_create_managed_app. v2.7.22: response now includes per-file `sha256` (hex) and decoded `bytes` length so you can verify integrity — compute the SHA-256 of the bytes you sent, compare to the server's echo, and fail loudly if they differ. Essential for binary files where inline-string truncation or trailing-byte issues would otherwise produce a silently-broken commit. LARGE FILES (over about 64 KB): do NOT inline them, every byte would be typed out by you. Editing a file that is already in the repo: appcrane_managed_patch sends only the changed lines. A new or fully rewritten file, when you have a shell: call appcrane_stage_upload_url, run the curl it returns (no API key in it; the bytes go straight from disk), then pass the file here as { path, staged_token } instead of { path, content }. A file at a URL: appcrane_stage_from_url gives a token the same way. The server commits the staged bytes verbatim. Per file, provide exactly one of content or staged_token. Staged tokens are owner-scoped and expiring. DELETIONS: pass `deletions: [\"old/path.js\", ...]` to remove files in the SAME commit as the writes. Crane-hosted apps only (a GitHub-backed managed app is refused — GitHub's contents API cannot express a deletion). For a pure deletion send files: []. Every deleted path must already exist on the branch (a typo is refused by name, never a silent no-op), no path may appear in both files and deletions, and a push that would leave the repository with no files at all is refused. The response echoes what was removed as `deleted`.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1844,7 +1844,7 @@
               },
               "staged_token": {
                 "type": "string",
-                "description": "Token from POST /api/files/staged. Commits the uploaded bytes verbatim — use instead of content for large code files. Exactly one of content / staged_token per file."
+                "description": "staged_token from appcrane_stage_upload_url, or the token from appcrane_stage_from_url or POST /api/files/staged. Commits the uploaded bytes verbatim — use instead of content for large code files. Exactly one of content / staged_token per file."
               }
             },
             "required": [
@@ -1880,7 +1880,7 @@
   },
   {
     "name": "appcrane_managed_push_chunk",
-    "description": "Stage ONE part of a large file for a managed app, entirely over MCP (no HTTP upload). Use this + appcrane_managed_assemble when a file is too large to emit reliably inline via appcrane_push_to_managed_app (roughly >64 KB of code). Workflow: pick an opaque `session` id (any unique string, e.g. \"app.tsx-1\"), split the file into N parts, and call this once per part with part=1..N and of=N. The parts are held server-side keyed by (session, part); appcrane_managed_assemble then concatenates them in order, verifies the whole, and commits. Split on any boundary you like (byte or line) — assemble concatenates the decoded bytes verbatim, so the split points do not need to be newlines. Keep each part small (≤ ~48 KB of content) so inline emission stays reliable. encoding defaults to \"utf-8\"; use \"base64\" for binary. If you provide `sha256` (hex SHA-256 of THIS part's decoded bytes), the server verifies it on arrival and rejects a corrupted part immediately. Re-sending the same (session, part) overwrites it, so a failed part is safe to retry.",
+    "description": "LAST RESORT, SLOW: send a large file to a managed app in parts that you type out character by character (a 240 KB page takes about 20 minutes). Use a faster way first. Editing a file already in the repo: appcrane_managed_patch sends only the changed lines. You have a shell: appcrane_stage_upload_url returns one curl with no API key in it, then pass its staged_token to appcrane_push_to_managed_app. No shell, but you have an appcrane_upload_file tool: it stages the file for you. The file is at a URL: appcrane_stage_from_url. A file of more than about 128 KB, or more than 8 parts, is refused here unless you set no_faster_way=true, which means none of those three can work for you. Workflow: pick an opaque `session` id (any unique string, e.g. \"app.tsx-1\"), split the file into N parts, and call this once per part with part=1..N and of=N. The parts are held server-side keyed by (session, part); appcrane_managed_assemble then concatenates them in order, verifies the whole, and commits. Split on any boundary you like (byte or line) — assemble concatenates the decoded bytes verbatim, so the split points do not need to be newlines. Keep each part small (≤ ~48 KB of content) so inline emission stays reliable. encoding defaults to \"utf-8\"; use \"base64\" for binary. If you provide `sha256` (hex SHA-256 of THIS part's decoded bytes), the server verifies it on arrival and rejects a corrupted part immediately. Re-sending the same (session, part) overwrites it, so a failed part is safe to retry.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1921,6 +1921,10 @@
         "sha256": {
           "type": "string",
           "description": "Optional hex SHA-256 of this part's decoded bytes. If given, the server verifies it and rejects a mismatch."
+        },
+        "no_faster_way": {
+          "type": "boolean",
+          "description": "Set true only when appcrane_managed_patch, appcrane_stage_upload_url and appcrane_stage_from_url all cannot work for you (no shell or its network is blocked, no URL, not an edit). Needed for a file of more than about 128 KB or 8 parts."
         }
       },
       "required": [
@@ -2010,7 +2014,7 @@
   },
   {
     "name": "appcrane_set_secret",
-    "description": "Set or update a secret (an encrypted environment variable injected into the app). Encrypted at rest; only the running app process can read the plaintext. With store=\"secrets_manager\" (needs a secrets provider on this AppCrane) the value goes to AWS Secrets Manager under this app and env's own path, and AppCrane keeps only the reference secretsmanager:<KEY>; do not call it more than once every 10 minutes per key. You can also set a reference directly as the value: secretsmanager:<NAME> or secretsmanager:<NAME>#<jsonField>, where NAME holds only letters, digits, _ and - and always resolves under this app and env, never an ARN or a path. A reference is resolved at every deploy and restart, and one that cannot be read fails that deploy or restart. Removing the env var, or the app, does not delete the AWS secret. Defaults to sandbox; require explicit stage=\"production\" only when the user asks. App-admin or AppCrane admin only. Respects the caller's mcp_app_scope.",
+    "description": "Set or update a secret (an encrypted environment variable injected into the app). Encrypted at rest; only the running app process can read the plaintext. With store=\"secrets_manager\" (needs a secrets provider on this AppCrane) the value goes to AWS Secrets Manager under this app and env's own path, and AppCrane keeps only the reference secretsmanager:<KEY>; do not call it more than once every 10 minutes per key. You can also set a reference directly as the value: secretsmanager:<NAME> or secretsmanager:<NAME>#<jsonField>, where NAME holds only letters, digits, _ and - and always resolves under this app and env, never an ARN or a path. A reference is resolved at every deploy and restart, and one that cannot be read fails that deploy or restart. Removing the env var, or the app, does not delete the AWS secret. Defaults to sandbox; require explicit stage=\"production\" only when the user asks. App owner or platform admin only, in both environments. Respects the caller's mcp_app_scope.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2052,7 +2056,7 @@
   },
   {
     "name": "appcrane_cp",
-    "description": "Copy/upload a file straight into the app's persistent /data volume on the host (aliases: appcrane_upload, appcrane_set_data_blob) — single hop, no container round-trip, no GitHub round-trip, no inline size ceiling. The bytes land at /data/apps/<slug>/<env>/shared/data/<path>, which is the SAME path the running container sees mounted as /data/<path>. Right tool for multi-MB datasets, large fixtures, or anything where appcrane_push_to_managed_app's tool-arg ceiling would force chunking. Returns the SHA-256 + byte count of what was stored so the caller can verify integrity. App-admin or owner of the app required. NEVER returns secrets in the response. Path must be repo-relative, no `..`, no leading slash.",
+    "description": "Copy/upload a file straight into the app's persistent /data volume on the host (aliases: appcrane_upload, appcrane_set_data_blob) — single hop, no container round-trip, no GitHub round-trip, no inline size ceiling. The bytes land at /data/apps/<slug>/<env>/shared/data/<path>, which is the SAME path the running container sees mounted as /data/<path>. Right tool for multi-MB datasets, large fixtures, or anything where appcrane_push_to_managed_app's tool-arg ceiling would force chunking. Returns the SHA-256 + byte count of what was stored so the caller can verify integrity. App owner or platform admin only. NEVER returns secrets in the response. Path must be repo-relative, no `..`, no leading slash.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2097,7 +2101,7 @@
   },
   {
     "name": "appcrane_list_cron",
-    "description": "List the scheduled jobs of an app: those declared in its deployhub.json `cron` array (origin \"manifest\", kind \"exec\": a docker exec) and those AppCrane created from the `crons` of its vercel.json (origin \"vercel\", kind \"http\": GET http_path on the app's own container, with Authorization: Bearer CRON_SECRET when the app sets CRON_SECRET), as of the most recent deploy. Each entry includes the cron schedule (UTC), the command, when it last ran, the exit code (0 = success; for an http job, a 2xx answer), last_http_status for an http job, and the tail of the last run's output. Use to verify a job was registered, debug a missing run, or read the recent log. App-admin or owner.",
+    "description": "List the scheduled jobs of an app: those declared in its deployhub.json `cron` array (origin \"manifest\", kind \"exec\": a docker exec) and those AppCrane created from the `crons` of its vercel.json (origin \"vercel\", kind \"http\": GET http_path on the app's own container, with Authorization: Bearer CRON_SECRET when the app sets CRON_SECRET), as of the most recent deploy. Each entry includes the cron schedule (UTC), the command, when it last ran, the exit code (0 = success; for an http job, a 2xx answer), last_http_status for an http job, and the tail of the last run's output. Use to verify a job was registered, debug a missing run, or read the recent log. App owner or platform admin only.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2121,7 +2125,7 @@
   },
   {
     "name": "appcrane_run_cron_now",
-    "description": "Trigger a scheduled cron job RIGHT NOW, regardless of its schedule. Useful for \"I want to test my daily rebuild without waiting until midnight\" or \"rerun yesterday's failed job.\" Runs the same `docker exec` the tick loop would against the app's container, or for a job from vercel.json the same GET of its path; updates last_run_at / last_exit_code / last_log just like a scheduled run. Returns the exit code and last-log tail. App-admin or owner. Idempotent: if the job is already running (mutex held), reports it and skips rather than overlapping.",
+    "description": "Trigger a scheduled cron job RIGHT NOW, regardless of its schedule. Useful for \"I want to test my daily rebuild without waiting until midnight\" or \"rerun yesterday's failed job.\" Runs the same `docker exec` the tick loop would against the app's container, or for a job from vercel.json the same GET of its path; updates last_run_at / last_exit_code / last_log just like a scheduled run. Returns the exit code and last-log tail. App owner or platform admin only. Idempotent: if the job is already running (mutex held), reports it and skips rather than overlapping.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2170,7 +2174,7 @@
   },
   {
     "name": "appcrane_get_backup_status",
-    "description": "Is backup actually working? Reports BOTH schedules — the off-site S3/R2 upload and the local nightly archive — with a verdict for each, so \"are we backed up\" is one call rather than an inference from raw settings. READ `off_site.has_off_site_copy` BEFORE ANY OTHER FIELD. It is true only when a destination is configured AND an upload has actually completed; a stored bucket with the schedule off, and a schedule that is on and has never finished, both produce NO copy off this host and both report false. When it is false, `off_site.notice` says so in words (\"No off-site copy — everything AppCrane knows lives on this host.\") and that sentence must be relayed, not summarised away: a local archive is not a substitute, because losing the host loses both copies. The LOCAL schedule (`local`) is ON BY DEFAULT and writes deployhub.db + .env ONLY, to DATA_DIR/backups/local, keeping `local.keep` copies — it covers a corrupted, deleted or badly-restored database, and nothing else: NOT app icons, NOT per-app /data, NOT declared volumes, NOT managed databases, NOT managed-app repositories, NOT images. The off-site upload covers the database, .env, icons, appdata and a logical dump of every managed database (managed_databases says which backups carry them; there is no point-in-time recovery). NEVER returns the secret access key; `has_secret` reports only whether one is stored. A config can be fully populated and still not be running (enabled=false), and it can be enabled and failing every night (see last_error). PLATFORM ADMIN ONLY.",
+    "description": "Is backup actually working? Reports BOTH schedules — the off-site S3/R2 upload and the local nightly archive — with a verdict for each, so \"are we backed up\" is one call rather than an inference from raw settings. READ `off_site.has_off_site_copy` BEFORE ANY OTHER FIELD. It is true only when a destination is configured AND an upload has actually completed; a stored bucket with the schedule off, and a schedule that is on and has never finished, both produce NO copy off this host and both report false. When it is false, `off_site.notice` says so in words (\"No off-site copy — everything AppCrane knows lives on this host.\") and that sentence must be relayed, not summarised away: a local archive is not a substitute, because losing the host loses both copies. The LOCAL schedule (`local`) is ON BY DEFAULT and writes deployhub.db + .env ONLY, to DATA_DIR/backups/local, keeping `local.keep` copies — it covers a corrupted, deleted or badly-restored database, and nothing else: NOT app icons, NOT per-app /data, NOT declared volumes, NOT managed databases, NOT managed-app repositories, NOT images. The off-site upload covers the database, .env, icons, appdata and a logical dump of every managed database (managed_databases says which backups carry them; there is no point-in-time recovery). NEVER returns the secret access key; `has_secret` reports only whether one is stored. A config can be fully populated and still not be running (enabled=false), and it can be enabled and failing every night (see last_error). `excluded_apps` lists apps whose owner switched off \"Include in backups\": their /data, volumes, database dumps and repository are in neither schedule. LICENCE: backups need an AppCrane Pro licence (trial included). When `backups_licence.licensed` is false this server takes NO backups at all, scheduled or on demand, whatever `enabled` says; relay `backups_licence.notice`. Restoring, listing and downloading existing backups stay free. PLATFORM ADMIN ONLY.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -2179,7 +2183,7 @@
   },
   {
     "name": "appcrane_set_backup_config",
-    "description": "Configure the scheduled off-site (S3 / S3-compatible, e.g. Cloudflare R2) backup. Every field is optional — only what you pass is changed. Enabling is REFUSED unless bucket, access_key_id and a stored secret are all present, because an enabled-but-unconfigured backup fails silently every night while every status surface reads \"enabled\", which is worse than being plainly off. SECURITY: `secret_access_key` is write-only — AppCrane encrypts it and never returns it — but passing it here means the plaintext value travels through this conversation and whatever logs it. Prefer Settings → Backup in the dashboard for the secret itself, and use this tool for the rest. PLATFORM ADMIN ONLY: this names the destination a copy of every secret on the platform is written to, so pointing it at the wrong bucket is an exfiltration path, not a misconfiguration.",
+    "description": "Configure the scheduled off-site (S3 / S3-compatible, e.g. Cloudflare R2) backup. Every field is optional — only what you pass is changed. Enabling is REFUSED unless bucket, access_key_id and a stored secret are all present, because an enabled-but-unconfigured backup fails silently every night while every status surface reads \"enabled\", which is worse than being plainly off. SECURITY: `secret_access_key` is write-only — AppCrane encrypts it and never returns it — but passing it here means the plaintext value travels through this conversation and whatever logs it. Prefer Settings → Backup in the dashboard for the secret itself, and use this tool for the rest. PLATFORM ADMIN ONLY: this names the destination a copy of every secret on the platform is written to, so pointing it at the wrong bucket is an exfiltration path, not a misconfiguration. Saving works without a licence, but nothing is uploaded until the server has an AppCrane Pro licence (see `backups_licence` in the answer).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2223,7 +2227,7 @@
   },
   {
     "name": "appcrane_run_backup_now",
-    "description": "Run the off-site backup immediately and report what was uploaded. Use this to PROVE a new configuration works instead of waiting for the nightly run to fail quietly — it exercises the real credentials, the real bucket and the real upload path, and records the result in last_run / last_error exactly as the scheduled job does. Works whether or not the schedule is enabled, so a configuration can be verified before turning it on. Uploads a verified backup set: the database, .env, icons, per-app /data and volumes, managed-database dumps and every managed-app git repository, plus a SHA-256 manifest (`key` is the manifest key, `size` the total bytes of the set). PLATFORM ADMIN ONLY.",
+    "description": "Run the off-site backup immediately and report what was uploaded. Use this to PROVE a new configuration works instead of waiting for the nightly run to fail quietly — it exercises the real credentials, the real bucket and the real upload path, and records the result in last_run / last_error exactly as the scheduled job does. Works whether or not the schedule is enabled, so a configuration can be verified before turning it on. Uploads a verified backup set: the database, .env, icons, per-app /data and volumes, managed-database dumps and every managed-app git repository, plus a SHA-256 manifest (`key` is the manifest key, `size` the total bytes of the set). Needs an AppCrane Pro licence (trial included): without one it uploads nothing and answers ok=false with code PRO_REQUIRED; restoring existing backups stays free. PLATFORM ADMIN ONLY.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -2344,7 +2348,7 @@
   },
   {
     "name": "appcrane_list_databases",
-    "description": "What managed databases an app already has: engine, database name, login name and when it was created. Call it before appcrane_provision_database so you do not ask for something that exists, and when debugging a database-related failure to settle which fault you are looking at — \"this app has no database\" and \"this app has a database it cannot reach\" are different problems with different fixes, and they look identical from the app's error message. AN EMPTY LIST IS AN ANSWER, NOT AN ERROR: it means no managed database has been provisioned, which is the correct and expected state for an app that brings its own database or needs none. Do not read it as a failure. NEVER returns a password, a connection URL, a host or a port — no AppCrane surface hands the credential out, because the deployer injects it into the container environment and nothing asks a human or an agent to hold it. What is here is identity, not access. It reports what AppCrane has on file; it does not connect to the engine, so it cannot tell you whether the server is up or whether the app's own connection is working. Each database carries env: \"production\" for the app's own database (which sandbox shares by default) or \"sandbox\" for the sandbox's own database under the Separate sandbox database setting; by_env says which database each environment's next deploy or restart uses. ACCESS: requires access to the app.",
+    "description": "What managed databases an app already has: engine, database name, login name and when it was created. Call it before appcrane_provision_database so you do not ask for something that exists, and when debugging a database-related failure to settle which fault you are looking at — \"this app has no database\" and \"this app has a database it cannot reach\" are different problems with different fixes, and they look identical from the app's error message. AN EMPTY LIST IS AN ANSWER, NOT AN ERROR: it means no managed database has been provisioned, which is the correct and expected state for an app that brings its own database or needs none. Do not read it as a failure. NEVER returns a password, a connection URL, a host or a port — no AppCrane surface hands the credential out, because the deployer injects it into the container environment and nothing asks a human or an agent to hold it. What is here is identity, not access. It reports what AppCrane has on file; it does not connect to the engine, so it cannot tell you whether the server is up or whether the app's own connection is working. Each database carries env: \"production\" for the app's own database (which sandbox shares by default) or \"sandbox\" for the sandbox's own database under the Separate sandbox database setting; by_env says which database each environment's next deploy or restart uses. ACCESS: app owner or platform admin only.",
     "inputSchema": {
       "type": "object",
       "properties": {
