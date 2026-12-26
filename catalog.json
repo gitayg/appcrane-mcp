@@ -1618,6 +1618,67 @@
     }
   },
   {
+    "name": "appcrane_list_previews",
+    "description": "List the running previews of an app: each pull request or branch at its own URL, with its status (queued, building, live, failed, closing), the commit it runs and when it expires. Use it to give the user the link to try a branch before it is merged. A preview is its own app: pass its slug to appcrane_get_logs or appcrane_get_deploy_log to see why one failed (app owner and platform admins).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "App slug (the app itself, not a preview of it)"
+        }
+      },
+      "required": [
+        "slug"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "appcrane_create_preview",
+    "description": "Run a branch of an app at its own URL, beside its sandbox and production, which are not touched. The owner turns previews on per app in the dashboard; after that every pull request and pushed branch gets one by itself, so call this only for a branch that has none. Builds in the background: poll appcrane_list_previews for the URL. A preview has its own empty database and, unless the owner shares them, none of the sandbox environment variables.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "App slug (the app itself, not a preview of it)"
+        },
+        "branch": {
+          "type": "string",
+          "description": "Branch name in the app's repository, e.g. \"feature/new-checkout\""
+        }
+      },
+      "required": [
+        "slug",
+        "branch"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "appcrane_delete_preview",
+    "description": "Remove one preview of an app with its container, database and data. The branch and the app itself are not touched. It comes back when the branch gets a new commit. Previews are removed on their own when their pull request closes or their branch is merged.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "App slug (the app itself, not a preview of it)"
+        },
+        "id": {
+          "type": "number",
+          "description": "The preview's id from appcrane_list_previews"
+        }
+      },
+      "required": [
+        "slug",
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "appcrane_get_audit",
     "description": "Read an app's audit trail: who deployed, who changed env vars or secrets, who was granted access, every MCP tool call against it, newest first. Needs the app.audit.view permission on that app (default: the app owner, app admins and platform admins; plain members are refused unless the role matrix grants it). Paginate with before: pass the next_before value from the previous page to get older rows; next_before is null on the last page. limit defaults to 50, max 200. action filters by a substring of the action name, e.g. \"deploy\", \"env\", \"mcp.appcrane_set_secret\". Credential-bearing fields in detail are shown as [redacted], and secret names are hidden from everyone but the app owner and platform admins. source \"app\" reads instead the audit events the app itself wrote (POST /api/service/audit/events with its service token): action is then an exact action or a prefix ending in \".\" (e.g. \"invoice.\"), and each event carries actor, targets, context and metadata; actor.verified is false when the actor is only what the app reported.",
     "inputSchema": {
