@@ -30,7 +30,7 @@ There is no hosted service and no AppCrane account. The flow is entirely your ow
 npx appcrane-mcp
 ```
 
-With no environment variables it still starts and answers `tools/list` from the bundled catalog (83 tools) plus `appcrane_upload_file`, which the connector runs itself (84 in all). To actually invoke tools against your instance, set:
+With no environment variables it still starts and answers `tools/list` from the bundled catalog (84 tools) plus `appcrane_upload_file`, which the connector runs itself (85 in all). To actually invoke tools against your instance, set:
 
 | Env var | Required | Description |
 | --- | --- | --- |
