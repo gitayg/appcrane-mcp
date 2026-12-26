@@ -1,6 +1,6 @@
 {
   "name": "appcrane",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Deploy, inspect and roll back internal apps on your own AppCrane server from the chat: sandbox first, production only when you say so.",
   "author": {
     "name": "AppCrane",

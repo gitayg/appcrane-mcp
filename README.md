@@ -35,6 +35,8 @@ claude plugin marketplace add gitayg/appcrane-mcp
 claude plugin install appcrane@appcrane
 ```
 
+**Cursor**: the plugin in this repository (`.cursor-plugin/`) asks for the server address and an API key.
+
 **Gemini CLI**: asks for the server address and an API key.
 
 ```bash
@@ -137,6 +139,11 @@ node scripts/test-list.mjs   # smoke test: spawn over stdio, assert tools/list
 Both catalog scripts import the platform's own `getToolCatalog()` from a sibling
 `deployhub` checkout; set `APPCRANE_SRC` to point at its `server/services/mcpTools.js`
 if yours lives elsewhere.
+
+The Claude Code plugin is `plugins/appcrane/`, kept apart so it holds no npm package. Its
+`SKILL.md` is a copy of `skills/deploy-to-appcrane/SKILL.md` (Cursor, Gemini CLI and `npx skills`
+read that one): edit the original, copy it over, and raise `version` in the plugin's
+`plugin.json`. `npm test` fails when the two differ.
 
 ### Releasing
 

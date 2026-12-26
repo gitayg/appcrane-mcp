@@ -64,6 +64,6 @@ Confirm the app's name, slug and source with the user before you create anything
   choose `appcrane` and sign in with your AppCrane account.
 - **Without the plugin:** `claude mcp add --transport http appcrane https://<your-server>/api/mcp`,
   then sign in through `/mcp`.
-- **Other clients:** `npx -y appcrane-mcp` with `APPCRANE_URL` and `APPCRANE_KEY` set. Never ask the
+- **Other clients:** the `appcrane-mcp` connector from npm, set up as its README says. Never ask the
   user to paste the key into the chat.
 - **No AppCrane server yet:** it is self-hosted on one Linux server; see https://appcrane.dev.

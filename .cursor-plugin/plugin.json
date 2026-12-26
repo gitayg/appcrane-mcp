@@ -1,6 +1,6 @@
 {
   "name": "appcrane",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Deploy, inspect and roll back internal apps on your own AppCrane server from the chat: sandbox first, production only when you say so.",
   "author": {
     "name": "AppCrane",
@@ -32,5 +32,25 @@
         "APPCRANE_KEY": "${APPCRANE_KEY}"
       }
     }
+  },
+  "logo": "assets/logo.png",
+  "variables": {
+    "type": "object",
+    "properties": {
+      "APPCRANE_URL": {
+        "type": "string",
+        "title": "AppCrane server address",
+        "description": "Your AppCrane server, without a slash at the end, for example https://crane.example.com"
+      },
+      "APPCRANE_KEY": {
+        "type": "string",
+        "title": "AppCrane API key",
+        "description": "A personal key from your AppCrane dashboard. It is sent only to your own server."
+      }
+    },
+    "required": [
+      "APPCRANE_URL",
+      "APPCRANE_KEY"
+    ]
   }
 }

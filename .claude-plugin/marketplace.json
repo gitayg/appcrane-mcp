@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "appcrane",
-      "source": "./",
+      "source": "./plugins/appcrane",
       "description": "Deploy, inspect and roll back internal apps on your own AppCrane server from the chat: sandbox first, production only when you say so.",
       "category": "deployment",
       "keywords": [
