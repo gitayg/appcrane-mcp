@@ -1857,6 +1857,78 @@
     }
   },
   {
+    "name": "appcrane_import_data",
+    "title": "AppCrane: import data",
+    "description": "Bring an app's DATABASE, PEOPLE and FILES from Lovable, Anything (anything.com, whose hosting ends on 4 January 2027), Supabase or any Postgres into this app. For the code itself use appcrane_adopt_app first. What to export: Lovable: More > Database > Manage > Settings > Export project data gives a .backup file; files come from More > Storage as a zip. Anything: anything.com/migrate > Export, or the database viewer's Export database, gives a zip. Supabase or Postgres: pg_dump (plain or custom format). Steps: (1) stage the file with appcrane_stage_upload_url; (2) action=\"start\" with slug and staged_token reads it and changes nothing; (3) action=\"status\" until it says ready, and show the user what was found; (4) action=\"run\"; (5) action=\"status\" until done. The database is loaded as the app's own login into a copy and swapped in only if every row loaded; what it replaces is kept for 7 days for action=\"undo\". Left out: the old platform's own tables, its roles and permissions, its row-level policies (returned as text to rebuild in the server code) and, unless keep_passwords is true, password hashes. App owner or platform admin only.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "start",
+            "status",
+            "run",
+            "grant_access",
+            "undo"
+          ],
+          "description": "start reads an upload; run imports it; status reports; grant_access lets imported people with an account in; undo puts the earlier database back."
+        },
+        "slug": {
+          "type": "string",
+          "description": "The app that gets the data."
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "sandbox",
+            "production"
+          ],
+          "description": "start: where the data goes. Default sandbox. The sandbox shares production's database unless the app has a separate one; the report says which environments are affected. Target stage (legacy alias: env)."
+        },
+        "staged_token": {
+          "type": "string",
+          "description": "start: the staged_token of the uploaded export."
+        },
+        "database": {
+          "type": "string",
+          "enum": [
+            "production",
+            "development"
+          ],
+          "description": "start: which one to take when the export holds both. Default production."
+        },
+        "import_id": {
+          "type": "string",
+          "description": "status, run, grant_access, undo: the id start returned. status without it lists the latest imports."
+        },
+        "confirm": {
+          "type": "string",
+          "description": "run (when the database already has tables) and undo: the app slug, after the user agreed."
+        },
+        "keep_passwords": {
+          "type": "boolean",
+          "description": "run: also keep Supabase password hashes in auth.users. Only for an app that keeps its own sign-in. Default false."
+        },
+        "files": {
+          "type": "boolean",
+          "description": "run: copy the export's files to /data/imported. Default true."
+        }
+      },
+      "required": [
+        "action",
+        "slug"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "AppCrane: import data",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "appcrane_request_capability",
     "title": "AppCrane: request capability",
     "description": "Ask a platform admin to approve a sensitive capability for an app: a managed database, sign-in bypass paths, headless mode, public visibility, a raw TCP/UDP host port, a custom domain without AppCrane sign-in, outbound e-mail, an external secret store connection, the LLM gateway, outbound internet hosts (egress) or a platform API connection (connection:<name>). App owner only. Give a reason and the narrowest scope that works; the admin may narrow it further and set an expiry. One open request per app and capability: asking again returns the open one. This only files the request: a platform admin decides it in the dashboard, and an agent can never approve one. Scope by capability (examples): managed_database {\"engines\":[\"postgres\"]}; auth_bypass_paths {\"paths\":[\"/webhooks\"]}; headless {}; public_visibility {}; tcp_ports {\"ingress_type\":\"tcp\",\"public_port\":null}; outbound_email {\"recipient_domains\":[\"example.test\"]}; external_secret_connections {\"providers\":[\"vault\"]}; custom_domain_unprotected {\"domains\":[\"app.example.test\"]}; llm_gateway {}; egress {\"hosts\":[\"api.example.test\"]}.",
