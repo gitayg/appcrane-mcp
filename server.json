@@ -2,9 +2,9 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.gitayg/appcrane",
   "title": "AppCrane",
-  "description": "Deploy and manage apps on your own AppCrane instance, the self-hosted PaaS for AI-built apps.",
+  "description": "Deploy, inspect and roll back AI-built apps on your own server, with sandbox first and approvals.",
   "version": "1.12.0",
-  "websiteUrl": "https://glick.run/appcrane.html",
+  "websiteUrl": "https://appcrane.dev",
   "repository": {
     "url": "https://github.com/gitayg/appcrane-mcp",
     "source": "github"

@@ -1,6 +1,6 @@
 # appcrane-mcp
 
-The standalone MCP connector for **[AppCrane](https://glick.run/appcrane.html)** — the self-hosted deployment platform for AI-built, agent-deployed apps.
+The standalone MCP connector for **[AppCrane](https://appcrane.dev)** — the self-hosted deployment platform for AI-built, agent-deployed apps.
 
 AppCrane exposes an MCP server at `<instance>/api/mcp` that requires an `X-API-Key`. This package is a thin **stdio** MCP server that:
 
@@ -10,14 +10,14 @@ AppCrane exposes an MCP server at `<instance>/api/mcp` that requires an `X-API-K
 It runs anywhere Node 20+ is available, via `npx appcrane-mcp`.
 
 > **Licensing:** this connector is **MIT**. The AppCrane platform it talks to is a separate
-> project and is **AGPL-3.0**. Installing this package does not pull the platform in — the
+> project under the source-available **Elastic License 2.0**. Installing this package does not pull the platform in — the
 > connector is a client that talks to an AppCrane instance you host yourself.
 
 ## How you connect
 
 There is no hosted service and no AppCrane account. The flow is entirely your own:
 
-1. You self-host AppCrane (AGPL) somewhere you control.
+1. You self-host AppCrane somewhere you control.
 2. You issue an API key from that instance.
 3. Your agent runs this connector locally over **stdio** (`npx -y appcrane-mcp`).
 4. The connector forwards each `tools/call` to `${APPCRANE_URL}/api/mcp` with your
@@ -139,8 +139,8 @@ The bundled `catalog.json` is generated from the real tool definitions in the Ap
 
 ## About AppCrane
 
-AppCrane is a self-hosted home for AI-built and AI-deployed apps. This connector is MIT-licensed to maximize adoption; the platform itself is AGPL.
+AppCrane is a self-hosted home for AI-built and AI-deployed apps. This connector is MIT-licensed to maximize adoption; the platform itself is source-available under the Elastic License 2.0.
 
 - This connector (MIT): https://github.com/gitayg/appcrane-mcp
-- Platform (AGPL-3.0): https://github.com/gitayg/appCrane
-- Product page: https://glick.run/appcrane.html
+- Platform (Elastic-2.0): https://github.com/gitayg/appCrane
+- Product page: https://appcrane.dev

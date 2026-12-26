@@ -2,7 +2,7 @@
 /**
  * appcrane-mcp — standalone MCP connector for AppCrane.
  *
- * AppCrane (https://glick.run/appcrane.html) is a self-hosted deployment
+ * AppCrane (https://appcrane.dev) is a self-hosted deployment
  * platform for AI-built apps. Its MCP server lives at `<instance>/api/mcp` and
  * requires an `X-API-Key`. Registries and sandboxes (e.g. Glama) need a
  * standalone MCP server that starts in a container and answers `tools/list`

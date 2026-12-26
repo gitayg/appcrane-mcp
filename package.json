@@ -6,7 +6,7 @@
   "type": "module",
   "license": "MIT",
   "author": "AppCrane",
-  "homepage": "https://glick.run/appcrane.html",
+  "homepage": "https://appcrane.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/gitayg/appcrane-mcp.git"
@@ -18,8 +18,14 @@
     "mcp",
     "model-context-protocol",
     "appcrane",
+    "mcp-server",
     "deployment",
+    "deploy",
     "self-hosted",
+    "paas",
+    "internal-tools",
+    "ai-agents",
+    "claude-code",
     "connector"
   ],
   "bin": {
