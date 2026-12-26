@@ -1,0 +1,36 @@
+{
+  "name": "appcrane",
+  "version": "1.0.0",
+  "description": "Deploy, inspect and roll back internal apps on your own AppCrane server from the chat: sandbox first, production only when you say so.",
+  "author": {
+    "name": "AppCrane",
+    "url": "https://appcrane.dev"
+  },
+  "homepage": "https://appcrane.dev",
+  "repository": "https://github.com/gitayg/appcrane-mcp",
+  "license": "MIT",
+  "keywords": [
+    "deploy",
+    "self-hosted",
+    "paas",
+    "internal-tools",
+    "hosting",
+    "mcp",
+    "rollback",
+    "sandbox"
+  ],
+  "skills": "./skills/",
+  "mcpServers": {
+    "appcrane": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "appcrane-mcp@1"
+      ],
+      "env": {
+        "APPCRANE_URL": "${APPCRANE_URL}",
+        "APPCRANE_KEY": "${APPCRANE_KEY}"
+      }
+    }
+  }
+}

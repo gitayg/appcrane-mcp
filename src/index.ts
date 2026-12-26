@@ -46,8 +46,10 @@ function readVersion(): string {
 
 interface Tool {
   name: string;
+  title?: string;
   description?: string;
   inputSchema: unknown;
+  annotations?: Record<string, unknown>;
 }
 
 // The bundled offline catalog. Shipped in the package root, one level up from
@@ -58,6 +60,16 @@ function loadBundledCatalog(): Tool[] {
   const arr = JSON.parse(raw);
   if (!Array.isArray(arr)) throw new Error('catalog.json is not an array');
   return arr as Tool[];
+}
+
+// An instance that does not send annotations gets the bundled ones. A tool this
+// version does not know stays unannotated, which clients treat as destructive.
+function withHints(tools: Tool[]): Tool[] {
+  const known = new Map(loadBundledCatalog().map((t) => [t.name, t]));
+  return tools.map((t) => {
+    const k = known.get(t.name);
+    return !k || t.annotations ? t : { ...t, title: t.title ?? k.title, annotations: k.annotations };
+  });
 }
 
 // Tools this connector runs itself. appcrane_upload_file needs
@@ -128,7 +140,7 @@ async function main(): Promise<void> {
         const client = await connectBackend(cfg);
         try {
           const result = await client.listTools();
-          return { tools: withLocalTools(result.tools as Tool[]) };
+          return { tools: withLocalTools(withHints(result.tools as Tool[])) };
         } finally {
           await client.close().catch(() => {});
         }

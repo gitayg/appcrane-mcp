@@ -20,13 +20,14 @@
 // it silently reimplemented getToolCatalog()'s field mapping, so the two could
 // drift. Neither failure mode exists once the module is simply imported.
 //
-// Only { name, description, inputSchema } is written out: getToolCatalog() also
-// returns requiredRole/readOnly for the admin /mcp page, which are not part of
-// an MCP tools/list entry.
+// { name, title, description, inputSchema, annotations } is written out. The
+// annotations come from the platform's own readOnly marker (toolHints.mjs);
+// requiredRole is for the admin /mcp page and is not part of a tools/list entry.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
+import { ADDITIVE_TOOLS, hintsFor } from './toolHints.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -55,8 +56,10 @@ if (typeof mcpTools.getToolCatalog !== 'function') {
 
 const catalog = mcpTools.getToolCatalog().map((t) => ({
   name: t.name,
+  title: hintsFor(t).title,
   description: t.description,
   inputSchema: t.inputSchema,
+  annotations: hintsFor(t),
 }));
 
 if (catalog.length === 0) throw new Error('getToolCatalog() returned an empty catalog');
@@ -82,6 +85,9 @@ if (!hasStage) throw new Error('No tool advertises a `stage` param — stageifyS
 const dupes = names.filter((n, idx) => names.indexOf(n) !== idx);
 if (dupes.length) throw new Error(`Duplicate tool name(s) in catalog: ${[...new Set(dupes)].join(', ')}`);
 
+const gone = [...ADDITIVE_TOOLS].filter((n) => !names.includes(n));
+if (gone.length) throw new Error(`toolHints.mjs names tools the platform no longer has: ${gone.join(', ')}`);
+
 const out = join(__dirname, '..', 'catalog.json');
 const rendered = JSON.stringify(catalog, null, 2) + '\n';
 
@@ -105,7 +111,7 @@ if (process.argv.includes('--check')) {
   if (missing.length) console.error(`  missing (${missing.length}): ${missing.join(', ')}`);
   if (stale.length) console.error(`  no longer real (${stale.length}): ${stale.join(', ')}`);
   if (!missing.length && !stale.length) {
-    console.error('  same tool names, but a description or inputSchema changed.');
+    console.error('  same tool names, but a description, hint or inputSchema changed.');
   }
   console.error('Run `npm run gen:catalog` and commit the result.');
   process.exit(1);

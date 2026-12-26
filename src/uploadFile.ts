@@ -18,6 +18,13 @@ const UPLOAD_PATH = '/api/stage/upload';
 
 export const UPLOAD_FILE_TOOL = {
   name: UPLOAD_FILE_TOOL_NAME,
+  title: 'AppCrane: upload file',
+  annotations: {
+    title: 'AppCrane: upload file',
+    readOnlyHint: false,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   description:
     'Stage a LOCAL file on AppCrane in one call: this connector reads the file from disk, hashes it, ' +
     'asks AppCrane for a one-shot upload token and uploads it, so the bytes never pass through your context. ' +

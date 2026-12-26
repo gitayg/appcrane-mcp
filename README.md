@@ -24,6 +24,29 @@ There is no hosted service and no AppCrane account. The flow is entirely your ow
    `X-API-Key`. Your key stays in your own MCP client config; it is never sent anywhere
    except the instance URL you set.
 
+## Install as a plugin or skill
+
+This repository is also a plugin: the deploy skill (`skills/deploy-to-appcrane`) plus the connection to your server.
+
+**Claude Code**: asks for your server address, then sign in with `/mcp`. No API key needed.
+
+```bash
+claude plugin marketplace add gitayg/appcrane-mcp
+claude plugin install appcrane@appcrane
+```
+
+**Gemini CLI**: asks for the server address and an API key.
+
+```bash
+gemini extensions install https://github.com/gitayg/appcrane-mcp
+```
+
+**The skill alone**, for any agent that reads `SKILL.md` (connect the MCP server separately):
+
+```bash
+npx skills add gitayg/appcrane-mcp
+```
+
 ## Install / run
 
 ```bash

@@ -41,4 +41,11 @@ if (tools.length !== bundled.length + 1 || !tools.some((t) => t.name === "appcra
   );
   process.exit(1);
 }
+const unlabelled = tools.filter((t) => !t.title || typeof t.annotations?.readOnlyHint !== 'boolean' || typeof t.annotations?.destructiveHint !== 'boolean');
+const wrong = ['appcrane_delete_app', 'appcrane_deploy', 'appcrane_set_secret'].filter((n) => !tools.find((t) => t.name === n)?.annotations?.destructiveHint);
+const reveal = tools.find((t) => t.name === 'appcrane_reveal_secret');
+if (unlabelled.length || wrong.length || reveal?.annotations?.readOnlyHint !== false) {
+  console.error('FAIL: tool annotations', { unlabelled: unlabelled.map((t) => t.name), wrong, reveal: reveal?.annotations });
+  process.exit(1);
+}
 console.log('OK');

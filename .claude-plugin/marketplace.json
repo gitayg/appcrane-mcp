@@ -1,0 +1,28 @@
+{
+  "name": "appcrane",
+  "owner": {
+    "name": "AppCrane",
+    "url": "https://appcrane.dev"
+  },
+  "metadata": {
+    "description": "The AppCrane plugin: deploy internal apps to your own server from Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "appcrane",
+      "source": "./",
+      "description": "Deploy, inspect and roll back internal apps on your own AppCrane server from the chat: sandbox first, production only when you say so.",
+      "category": "deployment",
+      "keywords": [
+        "deploy",
+        "self-hosted",
+        "paas",
+        "internal-tools",
+        "hosting",
+        "mcp",
+        "rollback",
+        "sandbox"
+      ]
+    }
+  ]
+}

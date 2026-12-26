@@ -9,7 +9,7 @@
 #     -e APPCRANE_URL=https://crane.example.com \
 #     -e APPCRANE_KEY=your_api_key \
 #     appcrane-mcp
-FROM node:20-slim AS build
+FROM node:24-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm install
@@ -18,7 +18,7 @@ COPY src ./src
 COPY catalog.json ./
 RUN npm run build
 
-FROM node:20-slim
+FROM node:24-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json* ./

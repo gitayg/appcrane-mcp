@@ -1,0 +1,32 @@
+{
+  "name": "appcrane",
+  "version": "1.0.0",
+  "description": "Deploy, inspect and roll back internal apps on your own AppCrane server from the chat: sandbox first, production only when you say so.",
+  "mcpServers": {
+    "appcrane": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "appcrane-mcp@1"
+      ],
+      "env": {
+        "APPCRANE_URL": "${APPCRANE_URL}",
+        "APPCRANE_KEY": "${APPCRANE_KEY}"
+      }
+    }
+  },
+  "settings": [
+    {
+      "name": "AppCrane server address",
+      "description": "For example https://crane.example.com",
+      "envVar": "APPCRANE_URL",
+      "sensitive": false
+    },
+    {
+      "name": "AppCrane API key",
+      "description": "A personal MCP key from your AppCrane dashboard",
+      "envVar": "APPCRANE_KEY",
+      "sensitive": true
+    }
+  ]
+}
