@@ -8,7 +8,11 @@ An AppCrane server that you or your company runs, and an account on it. There is
 
 ## Set up
 
-1. Install the plugin. It asks for your server's address, for example `https://crane.example.com`.
+1. Install the plugin in Claude Code. It asks for your server's address, for example `https://crane.example.com`.
+
+   ```
+   /plugin install appcrane --marketplace gitayg/appcrane-mcp
+   ```
 2. Run `/mcp`, choose `appcrane` and sign in with your AppCrane account in the browser. No API key is needed.
 
 ## What you can ask
