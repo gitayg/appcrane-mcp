@@ -2675,7 +2675,7 @@
   {
     "name": "appcrane_set_secret",
     "title": "AppCrane: set secret",
-    "description": "Set or update a secret (an encrypted environment variable injected into the app). Encrypted at rest; only the running app process can read the plaintext. With store=\"secrets_manager\" (needs a secrets provider on this AppCrane) the value goes to AWS Secrets Manager under this app and env's own path, and AppCrane keeps only the reference secretsmanager:<KEY>; do not call it more than once every 10 minutes per key. You can also set a reference directly as the value: secretsmanager:<NAME> or secretsmanager:<NAME>#<jsonField>, where NAME holds only letters, digits, _ and - and always resolves under this app and env, never an ARN or a path. A reference is resolved at every deploy and restart, and one that cannot be read fails that deploy or restart. Removing the env var, or the app, does not delete the AWS secret. Defaults to sandbox; require explicit stage=\"production\" only when the user asks. App owner or platform admin only, in both environments. Respects the caller's mcp_app_scope.",
+    "description": "Set or update a secret (an encrypted environment variable injected into the app). Encrypted at rest; only the running app process can read the plaintext. It overwrites the current value at once and keeps no copy of it. An empty value is stored as empty and does NOT remove the variable: use appcrane_delete_secret for that. The app gets the new value at its next restart or deploy, whoever starts it. With store=\"secrets_manager\" (needs a secrets provider on this AppCrane) the value goes to AWS Secrets Manager under this app and env's own path, and AppCrane keeps only the reference secretsmanager:<KEY>; do not call it more than once every 10 minutes per key. You can also set a reference directly as the value: secretsmanager:<NAME> or secretsmanager:<NAME>#<jsonField>, where NAME holds only letters, digits, _ and - and always resolves under this app and env, never an ARN or a path. A reference is resolved at every deploy and restart, and one that cannot be read fails that deploy or restart. Removing the env var, or the app, does not delete the AWS secret. Defaults to sandbox; require explicit stage=\"production\" only when the user asks. App owner or platform admin only, in both environments. Respects the caller's mcp_app_scope.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2716,6 +2716,44 @@
     },
     "annotations": {
       "title": "AppCrane: set secret",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "appcrane_delete_secret",
+    "title": "AppCrane: delete secret",
+    "description": "Delete one secret (environment variable) from an app. There is no undo and no history: the value is gone, so only do this when the user asks for it, and offer to save the value first if they may need it again. The running app keeps the variable until its next restart or deploy, whoever starts it; after that the app starts without it, which can stop an app that needs it. A value kept in AWS Secrets Manager stays there. Defaults to sandbox; env=\"production\" only when the user explicitly asks. App owner or platform admin only, in both environments.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "App slug."
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "sandbox",
+            "production"
+          ],
+          "default": "sandbox",
+          "description": "Target stage (legacy alias: env)."
+        },
+        "key": {
+          "type": "string",
+          "description": "Exact env var name to delete. One key per call."
+        }
+      },
+      "required": [
+        "slug",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "AppCrane: delete secret",
       "readOnlyHint": false,
       "destructiveHint": true,
       "openWorldHint": false

@@ -55,7 +55,7 @@ npx skills add gitayg/appcrane-mcp
 npx appcrane-mcp
 ```
 
-With no environment variables it still starts and answers `tools/list` from the bundled catalog (87 tools) plus `appcrane_upload_file`, which the connector runs itself (88 in all). To actually invoke tools against your instance, set:
+With no environment variables it still starts and answers `tools/list` from the bundled catalog (88 tools) plus `appcrane_upload_file`, which the connector runs itself (89 in all). To actually invoke tools against your instance, set:
 
 | Env var | Required | Description |
 | --- | --- | --- |
