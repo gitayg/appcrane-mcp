@@ -3,7 +3,7 @@
   "name": "io.github.gitayg/appcrane",
   "title": "AppCrane",
   "description": "Deploy, inspect and roll back AI-built apps on your own server, with sandbox first and approvals.",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "websiteUrl": "https://appcrane.dev",
   "repository": {
     "url": "https://github.com/gitayg/appcrane-mcp",
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "appcrane-mcp",
-      "version": "1.18.0",
+      "version": "1.19.0",
       "transport": {
         "type": "stdio"
       },
