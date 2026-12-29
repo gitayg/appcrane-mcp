@@ -1,0 +1,23 @@
+{
+  "name": "appcrane",
+  "version": "1.0.0",
+  "description": "Teaches Claude to deploy, inspect and roll back internal apps on your own AppCrane server, and helps you connect it: sandbox first, production only when you say so.",
+  "author": {
+    "name": "AppCrane",
+    "url": "https://appcrane.dev"
+  },
+  "homepage": "https://appcrane.dev",
+  "repository": "https://github.com/gitayg/appcrane-mcp",
+  "license": "MIT",
+  "keywords": [
+    "deploy",
+    "self-hosted",
+    "paas",
+    "internal-tools",
+    "hosting",
+    "mcp",
+    "rollback",
+    "sandbox"
+  ],
+  "privacyPolicyUrl": "https://appcrane.dev/privacy.html"
+}

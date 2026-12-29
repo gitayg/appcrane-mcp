@@ -145,6 +145,9 @@ The Claude Code plugin is `plugins/appcrane/`, kept apart so it holds no npm pac
 read that one): edit the original, copy it over, and raise `version` in the plugin's
 `plugin.json`. `npm test` fails when the two differ.
 
+`plugins/appcrane-guide/` is the version for the Claude directory, which refuses a server address the
+user enters. It has the same skill without the connection; only its "Connecting" section differs.
+
 ### Releasing
 
 Bump `version` in `package.json`, commit, then push a matching tag:
