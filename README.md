@@ -146,7 +146,8 @@ read that one): edit the original, copy it over, and raise `version` in the plug
 `plugin.json`. `npm test` fails when the two differ.
 
 `plugins/appcrane-guide/` is the version for the Claude directory, which refuses a server address the
-user enters. It has the same skill without the connection; only its "Connecting" section differs.
+user enters. It has the same skill without the connection; only "Before you start" and "Connecting" differ
+(the directory allows no instructions fetched from a server).
 
 ### Releasing
 

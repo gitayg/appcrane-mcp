@@ -21,6 +21,13 @@ You do this once.
 - "Promote the release I tested to production."
 - "Roll back the last release."
 
+## If something does not work
+
+- **Claude has no AppCrane tools:** the connection is missing or not signed in. Ask Claude to "connect my AppCrane server", or open `/mcp` in Claude Code.
+- **A tool is refused:** your AppCrane role does not allow it. Ask the app's owner or your AppCrane admin.
+- **The server cannot be reached:** open its address in your browser. If that fails too, ask whoever runs the server.
+- **Anything else, or a security report:** use the [contact page](https://appcrane.dev/contact.html).
+
 ## What is inside
 
 - **One skill**, `deploy-to-appcrane`: how to pick the right way to ship an app, sandbox first, and when to stop and ask you.

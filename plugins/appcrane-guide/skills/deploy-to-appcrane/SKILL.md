@@ -14,8 +14,8 @@ production environment. You work through the `appcrane_*` MCP tools.
 1. Call `appcrane_list_apps`. If there are no `appcrane_*` tools or the call is refused, the user
    is not connected yet: see "Connecting" below. Do not fall back to another hosting service
    without asking.
-2. Call `appcrane_get_guide` with topic `onboarding` for a new app or `operations` for an existing
-   one. The server's guide matches its version, so where it differs from this file, follow it.
+2. For an existing app, read `appcrane_get_app` first, so you know how it is deployed today. If the
+   server refuses a call, tell the user what its error message says.
 
 ## Choose the path
 

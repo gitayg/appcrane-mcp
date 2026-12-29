@@ -31,9 +31,12 @@ test('the guide plugin is the same skill without a connection', () => {
   const manifest = json(...dir, '.claude-plugin', 'plugin.json');
   assert.equal(manifest.mcpServers, undefined);
   assert.equal(manifest.userConfig, undefined);
-  const upTo = (s) => s.slice(0, s.indexOf('## Connecting'));
-  assert.ok(upTo(read(...SKILL)).length > 1000);
-  assert.equal(upTo(read(...dir, ...SKILL)), upTo(read(...SKILL)), 'only "Connecting" may differ');
+  const rules = (s) => s.slice(s.indexOf('## Choose the path'), s.indexOf('## Connecting'));
+  const guide = read(...dir, ...SKILL);
+  assert.ok(rules(read(...SKILL)).length > 1000);
+  assert.equal(rules(guide), rules(read(...SKILL)), 'the paths and rules may not differ');
+  // Directory policy 2.F: no behavioural instructions pulled from an external source.
+  assert.doesNotMatch(guide, /appcrane_get_guide/);
 });
 
 test('the Cursor manifest declares every variable it uses, and its files exist', () => {
