@@ -1,5 +1,6 @@
 {
   "name": "appcrane",
+  "displayName": "AppCrane",
   "version": "1.0.0",
   "description": "Teaches Claude to deploy, inspect and roll back internal apps on your own AppCrane server, and helps you connect it: sandbox first, production only when you say so.",
   "author": {
@@ -19,5 +20,7 @@
     "rollback",
     "sandbox"
   ],
-  "privacyPolicyUrl": "https://appcrane.dev/privacy.html"
+  "privacyPolicyUrl": "https://appcrane.dev/privacy.html",
+  "supportUrl": "https://appcrane.dev/contact.html",
+  "documentationUrl": "https://appcrane.dev/install.html"
 }
